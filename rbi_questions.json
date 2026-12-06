@@ -1,0 +1,62 @@
+[
+  {
+    "q": "What circular and date introduced revised instructions for periodic updation of KYC?",
+    "as_of": "2025-06-12",
+    "gold": ["RBI-12865#1.1"],
+    "expect": "RBI/2025-26/53"
+  },
+  {
+    "q": "Where may periodic updation of KYC records be carried out?",
+    "as_of": "2025-06-12",
+    "gold": ["RBI-12865#5.3"],
+    "expect": "branch"
+  },
+  {
+    "q": "Which modes are permitted for updation or periodic updation of KYC?",
+    "as_of": "2025-06-12",
+    "gold": ["RBI-12865#5.3"],
+    "expect": "Aadhaar"
+  },
+  {
+    "q": "What is Video-based Customer Identification Process used for?",
+    "as_of": "2025-06-12",
+    "gold": ["RBI-12865#5.2"],
+    "expect": "customer due diligence"
+  },
+  {
+    "q": "What is a debit hold for a suspicious bank account?",
+    "as_of": "2026-11-27",
+    "gold": ["RBI-13763#4.1", "RBI-13763#4.2"],
+    "expect": "debit"
+  },
+  {
+    "q": "How long may an account holder respond after a debit hold is placed?",
+    "as_of": "2026-11-27",
+    "gold": ["RBI-13763#4.5"],
+    "expect": "seven"
+  },
+  {
+    "q": "By what day may a debit hold be removed or continued after enhanced due diligence?",
+    "as_of": "2026-11-27",
+    "gold": ["RBI-13763#4.6"],
+    "expect": "31st"
+  },
+  {
+    "q": "How may minors open and operate deposit accounts?",
+    "as_of": "2025-06-12",
+    "gold": ["RBI-12835#1.1"],
+    "expect": "guardian"
+  },
+  {
+    "q": "May banks continue customer due diligence for transactions in virtual currencies?",
+    "as_of": "2021-05-31",
+    "gold": ["RBI-12103#2.1"],
+    "expect": "continue"
+  },
+  {
+    "q": "What governance body must oversee the fraud risk management framework in commercial banks?",
+    "as_of": "2024-07-15",
+    "gold": ["RBI-12702#2.1"],
+    "expect": "Board"
+  }
+]
