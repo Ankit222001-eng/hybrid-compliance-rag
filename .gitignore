@@ -6,7 +6,15 @@ __pycache__/
 
 # Private or local documents
 .env
-docs/
+.secrets.toml
+.streamlit/secrets.toml
+
+# Corpus PDFs are local source archives; text and manifest are public deployment assets.
+docs/*
+!docs/manifest.json
+!docs/rbi_corpus/
+docs/rbi_corpus/*
+!docs/rbi_corpus/*.txt
 
 # Generated indexes and caches
 .cache/

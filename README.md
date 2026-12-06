@@ -119,6 +119,21 @@ Every answer claim must include a retrieved chunk citation. Verification then as
 
 Like all LLM-based judgment, support verification is probabilistic. High-stakes compliance decisions should include deterministic source review and human approval. Retrieval returns only documents effective on the requested `--as-of` date, and strict verification withholds missing or unknown citations.
 
+## Run the Streamlit App
+
+```powershell
+streamlit run app.py
+```
+
+For Streamlit Community Cloud, set these secrets in the app dashboard:
+
+```toml
+GROQ_API_KEY = "your-groq-api-key"
+GROQ_MODEL = "openai/gpt-oss-20b"
+```
+
+The public deployment includes the extracted RBI text corpus and manifest. Official PDF source links remain in the manifest.
+
 ## License
 
 Add a license before making the repository public.

@@ -4,3 +4,4 @@ requests
 sentence-transformers
 pypdf
 python-dotenv
+streamlit
