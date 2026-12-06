@@ -14,7 +14,7 @@ A local hybrid Retrieval-Augmented Generation (RAG) CLI for answering compliance
 - Citation validation and claim-level source-support verification
 - Explicit refusal for unanswered questions
 - Built-in retrieval and answer evaluation harness
-- Persistent dense-embedding cache with automatic invalidation
+- Persistent Chroma dense-vector database with automatic corpus invalidation
 - Groq API support with local Ollama fallback
 
 ## Requirements
@@ -43,7 +43,7 @@ $env:GROQ_API_KEY = "your-key"
 $env:GROQ_MODEL = "llama-3.3-70b-versatile"
 ```
 
-Dense embeddings are cached under `.cache/vectors/` and are invalidated automatically when chunk content or the embedding model changes.
+Dense embeddings are stored in a persistent Chroma collection under `.cache/chroma/` and rebuilt automatically when chunk content or the embedding model changes.
 
 ## Use the Fictional Example
 

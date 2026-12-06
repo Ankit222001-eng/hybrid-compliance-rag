@@ -1,4 +1,5 @@
 import os
+import shutil
 import unittest
 from unittest.mock import patch
 
@@ -75,6 +76,22 @@ class AnswerRetryTests(unittest.TestCase):
         result = rag.answer("What is the cycle?", hits, rag.date.fromisoformat("2024-01-01"))
         self.assertEqual(result, "A valid claim [DEMO-1#1.1]")
         self.assertEqual(generate_text.call_count, 2)
+
+
+class VectorIndexTests(unittest.TestCase):
+    def test_chroma_collection_is_persistent_and_reused(self):
+        chunks = [{
+            "cid": "TEST#1.1", "doc": "TEST", "effective": "2025-01-01",
+            "amends": [], "text": "Periodic KYC updation may be carried out at a branch.",
+        }]
+        directory = os.path.join(".cache", "chroma_test_unit")
+        try:
+            retriever = rag.Retriever(chunks, chroma_dir=directory)
+            self.assertEqual(retriever.collection.count(), 1)
+            hits = retriever.search("KYC updation at branch", {"TEST"})
+            self.assertEqual(hits[0]["cid"], "TEST#1.1")
+        finally:
+            shutil.rmtree(directory, ignore_errors=True)
 
 
 class CorpusTests(unittest.TestCase):

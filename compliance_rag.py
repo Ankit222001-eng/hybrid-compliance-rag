@@ -35,7 +35,7 @@ LLM_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2")
 GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-VECTOR_CACHE_DIR = Path(os.getenv("VECTOR_CACHE_DIR", ".cache/vectors"))
+CHROMA_DIR = Path(os.getenv("CHROMA_DIR", ".cache/chroma"))
 REFUSAL = "I could not find this in the provided circulars."
 
 # Invented for testing. These are NOT real regulations.
@@ -112,53 +112,84 @@ def tokenize(text):
 
 
 class Retriever:
-    def __init__(self, chunks, cache_dir=VECTOR_CACHE_DIR):
+    def __init__(self, chunks, chroma_dir=CHROMA_DIR):
+        import chromadb
         from sentence_transformers import CrossEncoder, SentenceTransformer
+
         self.chunks = chunks
-        self.cache_dir = Path(cache_dir)
+        self.index_by_cid = {c["cid"]: i for i, c in enumerate(chunks)}
         self.bm25 = BM25Okapi([tokenize(c["text"]) for c in chunks])
         self.embedder = SentenceTransformer(EMBED_MODEL)
         self.reranker = CrossEncoder(RERANK_MODEL)
-        self.vectors = self._load_vectors()
 
-    def _cache_key(self):
+        Path(chroma_dir).mkdir(parents=True, exist_ok=True)
+        self.chroma = chromadb.PersistentClient(path=str(chroma_dir))
+        self.collection = self.chroma.get_or_create_collection(
+            name="rbi_hybrid_chunks",
+            metadata={"hnsw:space": "cosine"},
+        )
+        self._build_index()
+
+    def _index_fingerprint(self):
         payload = json.dumps(
             [{"cid": c["cid"], "text": c["text"]} for c in self.chunks],
-            sort_keys=True, ensure_ascii=False,
+            sort_keys=True,
+            ensure_ascii=False,
         ).encode("utf-8")
         return hashlib.sha256(payload + EMBED_MODEL.encode("utf-8")).hexdigest()
 
-    def _load_vectors(self):
-        cache_file = self.cache_dir / f"{self._cache_key()}.npz"
-        if cache_file.exists():
-            try:
-                with np.load(cache_file, allow_pickle=False) as cached:
-                    vectors = cached["vectors"]
-                if vectors.shape[0] == len(self.chunks):
-                    return vectors
-            except (OSError, KeyError, ValueError):
-                pass
+    def _build_index(self):
+        fingerprint = self._index_fingerprint()
+        stored = self.collection.metadata or {}
+        if stored.get("fingerprint") == fingerprint and self.collection.count() == len(self.chunks):
+            return
+
+        if self.collection.count():
+            self.chroma.delete_collection("rbi_hybrid_chunks")
+        self.collection = self.chroma.get_or_create_collection(
+            name="rbi_hybrid_chunks",
+            metadata={"hnsw:space": "cosine", "fingerprint": fingerprint},
+        )
 
         vectors = self.embedder.encode(
             [c["text"] for c in self.chunks],
             normalize_embeddings=True,
             show_progress_bar=False,
         )
-        self.cache_dir.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(cache_file, vectors=vectors)
-        return vectors
+        self.collection.add(
+            ids=[c["cid"] for c in self.chunks],
+            embeddings=vectors.tolist(),
+            documents=[c["text"] for c in self.chunks],
+            metadatas=[{
+                "doc": c["doc"],
+                "effective": c["effective"],
+                "amends": json.dumps(c.get("amends", [])),
+            } for c in self.chunks],
+        )
 
     def search(self, query, allowed, k=5, pool=20):
         ids = [i for i, c in enumerate(self.chunks) if c["doc"] in allowed]
         if not ids:
             return []
         sparse = self.bm25.get_scores(tokenize(query))
-        dense = self.vectors @ self.embedder.encode(query, normalize_embeddings=True)
+        query_vector = self.embedder.encode(query, normalize_embeddings=True)
+        dense_result = self.collection.query(
+            query_embeddings=[query_vector.tolist()],
+            n_results=min(pool, len(ids)),
+            where={"doc": {"$in": sorted(allowed)}},
+            include=["documents", "metadatas"] ,
+        )
+        dense_ids = dense_result["ids"][0]
 
         # Reciprocal rank fusion of the keyword and vector rankings
         fused = {i: 0.0 for i in ids}
-        for scores in (sparse, dense):
-            for rank, i in enumerate(sorted(ids, key=lambda i: -scores[i])):
+        sparse_ranking = sorted(ids, key=lambda i: -sparse[i])
+        dense_ranking = [
+            self.index_by_cid[cid] for cid in dense_ids
+            if cid in self.index_by_cid
+        ]
+        for ranking in (sparse_ranking, dense_ranking):
+            for rank, i in enumerate(ranking):
                 fused[i] += 1 / (60 + rank + 1)
         top = sorted(ids, key=lambda i: -fused[i])[:pool]
 
